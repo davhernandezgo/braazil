@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Plataforma de Viaje: Brasil y Paraguay</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Leaflet CSS & JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+        
+        #map { z-index: 10; }
+
+        /* Scrollbar personalizado */
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #f1f5f9; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        .step-badge {
+            width: 32px; height: 32px;
+            display: flex; align-items: center; justify-content: center;
+            border-radius: 50%; color: white; font-weight: bold; font-size: 14px;
+        }
+    </style>
+</head>
+<body class="flex flex-col h-screen overflow-hidden">
+
+    <!-- -->
+    <!-- ================= NAVBAR ================= -->
+    <nav class="bg-slate-900 text-white shadow-lg z-50 flex-none">
+        <div class="max-w-7xl mx-auto px-4">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-plane-departure text-green-400 text-xl"></i>
+                    <span class="font-bold text-lg tracking-tight hidden sm:block">Expedición BR-PY</span>
+                    <span class="font-bold text-lg tracking-tight sm:hidden">BR - PY</span>
+                </div>
+                <div class="flex gap-1 bg-slate-800 p-1 rounded-lg">
+                    <button onclick="switchTab('map')" id="btn-map" class="px-3 py-2 sm:px-4 rounded-md text-sm font-medium bg-blue-600 text-white transition-all shadow-sm">
+                        <i class="fa-solid fa-map-location-dot sm:mr-1"></i> <span class="hidden sm:inline">Ruta y Mapa</span>
+                    </button>
+                    <button onclick="switchTab('budget')" id="btn-budget" class="px-3 py-2 sm:px-4 rounded-md text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-700 transition-all">
+                        <i class="fa-solid fa-wallet sm:mr-1"></i> <span class="hidden sm:inline">Presupuesto</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- -->
+    <!-- ================= MAIN CONTENT SCROLLABLE ================= -->
+    <div id="main-scroll" class="flex-1 overflow-y-auto relative custom-scrollbar">
+        
+        <!-- ================= VISTA 1: MAPA E ITINERARIO ================= -->
+        <div id="view-map" class="block w-full max-w-5xl mx-auto pb-20">
+            
+            <!-- Sticky Map Container -->
+            <div class="sticky top-0 z-40 bg-slate-50 pt-4 pb-2 px-4 shadow-sm border-b border-gray-200">
+                <div class="flex justify-between items-center mb-2">
+                    <h2 class="font-bold text-gray-800"><i class="fa-solid fa-route text-blue-600 mr-2"></i>Mapa Interactivo</h2>
+                    <div class="flex gap-2">
+                        <button onclick="viewRegion('bahia')" class="text-xs bg-green-100 text-green-800 px-3 py-1 rounded-full font-semibold hover:bg-green-200 transition">Ver Bahía</button>
+                        <button onclick="viewRegion('sur')" class="text-xs bg-blue-100 text-blue-800 px-3 py-1 rounded-full font-semibold hover:bg-blue-200 transition">Ver Sur (PY)</button>
+                    </div>
+                </div>
+                <div id="map" class="w-full h-[35vh] min-h-[250px] rounded-xl border border-gray-300 shadow-inner relative"></div>
+            </div>
+
+            <!-- -->
+            <!-- Contenedor del Itinerario -->
+            <div class="px-4 mt-6">
+                <div class="space-y-6">
+                    
+                    <!-- ================= ETAPA 1 ================= -->
+                    <div class="part-header bg-white/95 py-3 border-b-2 border-green-500 flex items-center justify-between">
+                        <h2 class="text-xl font-bold text-gray-800"><span class="text-green-600">Etapa 1:</span> Litoral de Bahía</h2>
+                        <span class="bg-green-100 text-green-800 text-xs font-bold px-2 py-1 rounded hidden sm:block">4 Adultos • Auto Sedán</span>
+                    </div>
+
+                    <!-- Dia 1 -->
+                    <div class="day-card bg-white rounded-xl p-4 border border-gray-200 shadow-sm cursor-pointer hover:border-green-400 hover:shadow-md transition-all" onclick="zoomTo(0)">
+                        <div class="flex items-center gap-3 mb-2">
+                            <span class="step-badge bg-gray-500">1</span>
+                            <h3 class="font-bold text-lg text-gray-800">17 Jul - 18 Jul: Llegada a Salvador</h3>
+                        </div>
+                        <p class="text-sm text-gray-600 mb-3">Llegada a las 20:20 hrs. <strong>Recogida del Auto Sedán en el aeropuerto (SSA).</strong> Conducir de noche no es ideal, dormiremos cerca al aeropuerto (Stella Maris / Itapuã) para salir frescos al sur en la mañana.</p>
+                        
+                        <div class="bg-green-50 p-3 rounded-lg text-sm border border-green-100 mb-4">
+                            <p class="font-semibold text-green-800"><i class="fa-solid fa-bed"></i> Alojamiento (1 Noche): Aprox. $300.000 COP total</p>
+                            <p class="text-green-600 text-xs">Zona aeropuerto. Desayuno incluido para arrancar temprano.</p>
+                        </div>
+
+                        <!-- Botones de Búsqueda -->
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 border-t pt-3">
+                            <a href="https://www.booking.com/searchresults.es.html?ss=Stella+Maris,+Salvador&checkin=2026-07-17&checkout=2026-07-18&group_adults=4&no_rooms=2" target="_blank" class="flex items-center justify-center gap-2 bg-[#003B95] hover:bg-blue-900 text-white py-2 px-3 rounded-lg text-xs font-semibold transition">
+                                <i class="fa-solid fa-bed"></i> Booking
+                            </a>
+                            <a href="https://www.airbnb.es/s/Stella-Maris--Salvador--Brasil/homes?checkin=2026-07-17&checkout=2026-07-18&adults=4" target="_blank" class="flex items-center justify-center gap-2 bg-[#FF5A5F] hover:bg-rose-600 text-white py-2 px-3 rounded-lg text-xs font-semibold transition">
+                                <i class="fa-brands fa-airbnb"></i> Airbnb
+                            </a>
+                            <a href="https://www.expedia.com/Hotel-Search?destination=Stella+Maris,+Salvador&startDate=2026-07-17&endDate=2026-07-18&adults=4" target="_blank" class="flex items-center justify-center gap-2 bg-[#0000A0] hover:bg-blue-800 text-white py-2 px-3 rounded-lg text-xs font-semibold transition">
+                                <i class="fa-solid fa-building"></i> Expedia
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Dia 2 -->
+                    <div class="day-card bg-white rounded-xl p-4 border border-gray-200 shadow-sm cursor-pointer hover:border-green-400 hover:shadow-md transition-all" onclick="zoomTo(1)">
+                        <div class="flex items-center gap-3 mb-2">
+                            <span class="step-badge bg-teal-500">2</span>
+                            <h3 class="font-bold text-lg text-gray-800">18 Jul - 20 Jul: Morro de São Paulo</h3>
+                        </div>
+                        <p class="text-sm text-gray-600 mb-3">Manejan hacia el sur hasta <strong>Valença (Atracadouro)</strong>. Dejan el auto en parqueadero seguro y toman lancha rápida (15 mins). Morro es peatonal, playas hermosas y mucha vida nocturna.</p>
+                        <div class="bg-gray-50 p-2 rounded-lg text-sm mb-3 flex justify-between">
+                            <span class="text-gray-700"><i class="fa-solid fa-car"></i> Trayecto:</span> <strong>3 hrs (130 km) + Lancha</strong>
+                        </div>
+                        <div class="bg-green-50 p-3 rounded-lg text-sm border border-green-100 mb-4">
+                            <p class="font-semibold text-green-800"><i class="fa-solid fa-bed"></i> Alojamiento (2 Noches): Aprox. $750.000 COP total</p>
+                            <p class="text-green-600 text-xs">Pousada céntrica en Morro (4 pax). Desayuno incluido.</p>
+                        </div>
+
+                        <!-- Botones de Búsqueda -->
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 border-t pt-3">
+                            <a href="https://www.booking.com/searchresults.es.html?ss=Morro+de+Sao+Paulo&checkin=2026-07-18&checkout=2026-07-20&group_adults=4&no_rooms=2" target="_blank" class="flex items-center justify-center gap-2 bg-[#003B95] hover:bg-blue-900 text-white py-2 px-3 rounded-lg text-xs font-semibold transition">
+                                <i class="fa-solid fa-bed"></i> Booking
+                            </a>
+                            <a href="https://www.airbnb.es/s/Morro-de-Sao-Paulo--Brasil/homes?checkin=2026-07-18&checkout=2026-07-20&adults=4" target="_blank" class="flex items-center justify-center gap-2 bg-[#FF5A5F] hover:bg-rose-600 text-white py-2 px-3 rounded-lg text-xs font-semibold transition">
+                                <i class="fa-brands fa-airbnb"></i> Airbnb
+                            </a>
+                            <a href="https://www.expedia.com/Hotel-Search?destination=Morro+de+Sao+Paulo,+Brasil&startDate=2026-07-18&endDate=2026-07-20&adults=4" target="_blank" class="flex items-center justify-center gap-2 bg-[#0000A0] hover:bg-blue-800 text-white py-2 px-3 rounded-lg text-xs font-semibold transition">
+                                <i class="fa-solid fa-building"></i> Expedia
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Dia 3 -->
+                    <div class="day-card bg-white rounded-xl p-4 border border-gray-200 shadow-sm cursor-pointer hover:border-green-400 hover:shadow-md transition-all" onclick="zoomTo(2)">
+                        <div class="flex items-center gap-3 mb-2">
+                            <span class="step-badge bg-amber-500">3</span>
+                            <h3 class="font-bold text-lg text-gray-800">20 Jul - 22 Jul: Península de Maraú</h3>
+                        </div>
+                        <p class="text-sm text-gray-600 mb-3">Regresan por el auto y conducen hasta Camamu. Dejan el auto y toman lancha a Barra Grande. Famosa por sus piscinas naturales en Taipu de Fora y atardeceres en Ponta do Mutá.</p>
+                        <div class="bg-gray-50 p-2 rounded-lg text-sm mb-3 flex justify-between">
+                            <span class="text-gray-700"><i class="fa-solid fa-car"></i> Trayecto:</span> <strong>2 hrs (110 km) + Lancha</strong>
+                        </div>
+                        <div class="bg-green-50 p-3 rounded-lg text-sm border border-green-100 mb-4">
+                            <p class="font-semibold text-green-800"><i class="fa-solid fa-bed"></i> Alojamiento (2 Noches): Aprox. $750.000 COP total</p>
+                            <p class="text-green-600 text-xs">Pousada rústica en Barra Grande. Desayuno incluido.</p>
+                        </div>
+
+                        <!-- Botones de Búsqueda -->
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 border-t pt-3">
+                            <a href="https://www.booking.com/searchresults.es.html?ss=Barra+Grande,+Bahia&checkin=2026-07-20&checkout=2026-07-22&group_adults=4&no_rooms=2" target="_blank" class="flex items-center justify-center gap-2 bg-[#003B95] hover:bg-blue-900 text-white py-2 px-3 rounded-lg text-xs font-semibold transition">
+                                <i class="fa-solid fa-bed"></i> Booking
+                            </a>
+                            <a href="https://www.airbnb.es/s/Barra-Grande--Bahia--Brasil/homes?checkin=2026-07-20&checkout=2026-07-22&adults=4" target="_blank" class="flex items-center justify-center gap-2 bg-[#FF5A5F] hover:bg-rose-600 text-white py-2 px-3 rounded-lg text-xs font-semibold transition">
+                                <i class="fa-brands fa-airbnb"></i> Airbnb
+                            </a>
+                            <a href="https://www.expedia.com/Hotel-Search?destination=Barra+Grande,+Bahia&startDate=2026-07-20&endDate=2026-07-22&adults=4" target="_blank" class="flex items-center justify-center gap-2 bg-[#0000A0] hover:bg-blue-800 text-white py-2 px-3 rounded-lg text-xs font-semibold transition">
+                                <i class="fa-solid fa-building"></i> Expedia
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Dia 4 -->
+                    <div class="day-card bg-white rounded-xl p-4 border border-gray-200 shadow-sm cursor-pointer hover:border-green-400 hover:shadow-md transition-all" onclick="zoomTo(3)">
+                        <div class="flex items-center gap-3 mb-2">
+                            <span class="step-badge bg-green-600">4</span>
+                            <h3 class="font-bold text-lg text-gray-800">22 Jul - 25 Jul: Itacaré (Playas y Selva)</h3>
+                        </div>
+                        <p class="text-sm text-gray-600 mb-3">Recuperan el auto y manejan directo a Itacaré. El auto entra a la ciudad. Selva atlántica, playas escondidas (Engenhoca) y cascadas. Es el punto más al sur del viaje.</p>
+                        <div class="bg-gray-50 p-2 rounded-lg text-sm mb-3 flex justify-between">
+                            <span class="text-gray-700"><i class="fa-solid fa-car"></i> Trayecto:</span> <strong>1.5 hrs (85 km)</strong>
+                        </div>
+                        <div class="bg-green-50 p-3 rounded-lg text-sm border border-green-100 mb-4">
+                            <p class="font-semibold text-green-800"><i class="fa-solid fa-bed"></i> Alojamiento (3 Noches): Aprox. $1.050.000 COP total</p>
+                            <p class="text-green-600 text-xs">Pousada con piscina cerca al centro. Desayuno incluido.</p>
+                        </div>
+
+                        <!-- Botones de Búsqueda -->
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 border-t pt-3">
+                            <a href="https://www.booking.com/searchresults.es.html?ss=Itacare&checkin=2026-07-22&checkout=2026-07-25&group_adults=4&no_rooms=2" target="_blank" class="flex items-center justify-center gap-2 bg-[#003B95] hover:bg-blue-900 text-white py-2 px-3 rounded-lg text-xs font-semibold transition">
+                                <i class="fa-solid fa-bed"></i> Booking
+                            </a>
+                            <a href="https://www.airbnb.es/s/Itacare--Brasil/homes?checkin=2026-07-22&checkout=2026-07-25&adults=4" target="_blank" class="flex items-center justify-center gap-2 bg-[#FF5A5F] hover:bg-rose-600 text-white py-2 px-3 rounded-lg text-xs font-semibold transition">
+                                <i class="fa-brands fa-airbnb"></i> Airbnb
+                            </a>
+                            <a href="https://www.expedia.com/Hotel-Search?destination=Itacare,+Brasil&startDate=2026-07-22&endDate=2026-07-25&adults=4" target="_blank" class="flex items-center justify-center gap-2 bg-[#0000A0] hover:bg-blue-800 text-white py-2 px-3 rounded-lg text-xs font-semibold transition">
+                                <i class="fa-solid fa-building"></i> Expedia
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Dia 5 -->
+                    <div class="day-card bg-white rounded-xl p-4 border border-gray-200 shadow-sm cursor-pointer hover:border-green-400 hover:shadow-md transition-all" onclick="zoomTo(4)">
+                        <div class="flex items-center gap-3 mb-2">
+                            <span class="step-badge bg-blue-500">5</span>
+                            <h3 class="font-bold text-lg text-gray-800">25 Jul - 27 Jul: Praia do Forte</h3>
+                        </div>
+                        <p class="text-sm text-gray-600 mb-3">Largo retorno cruzando por fuera de Salvador hacia el Litoral Norte. Praia do Forte es un pueblo con encanto, Proyecto Tamar (tortugas) y excelentes playas seguras.</p>
+                        <div class="bg-gray-50 p-2 rounded-lg text-sm mb-3 flex justify-between">
+                            <span class="text-gray-700"><i class="fa-solid fa-car"></i> Trayecto:</span> <strong>4.5 hrs (270 km)</strong>
+                        </div>
+                        <div class="bg-green-50 p-3 rounded-lg text-sm border border-green-100 mb-4">
+                            <p class="font-semibold text-green-800"><i class="fa-solid fa-bed"></i> Alojamiento (2 Noches): Aprox. $800.000 COP total</p>
+                            <p class="text-green-600 text-xs">Pousada tranquila cercana a la playa. Desayuno incluido.</p>
+                        </div>
+
+                        <!-- Botones de Búsqueda -->
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 border-t pt-3">
+                            <a href="https://www.booking.com/searchresults.es.html?ss=Praia+do+Forte&checkin=2026-07-25&checkout=2026-07-27&group_adults=4&no_rooms=2" target="_blank" class="flex items-center justify-center gap-2 bg-[#003B95] hover:bg-blue-900 text-white py-2 px-3 rounded-lg text-xs font-semibold transition">
+                                <i class="fa-solid fa-bed"></i> Booking
+                            </a>
+                            <a href="https://www.airbnb.es/s/Praia-do-Forte--Brasil/homes?checkin=2026-07-25&checkout=2026-07-27&adults=4" target="_blank" class="flex items-center justify-center gap-2 bg-[#FF5A5F] hover:bg-rose-600 text-white py-2 px-3 rounded-lg text-xs font-semibold transition">
+                                <i class="fa-brands fa-airbnb"></i> Airbnb
+                            </a>
+                            <a href="https://www.expedia.com/Hotel-Search?destination=Praia+do+Forte,+Brasil&startDate=2026-07-25&endDate=2026-07-27&adults=4" target="_blank" class="flex items-center justify-center gap-2 bg-[#0000A0] hover:bg-blue-800 text-white py-2 px-3 rounded-lg text-xs font-semibold transition">
+                                <i class="fa-solid fa-building"></i> Expedia
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Dia 6 -->
+                    <div class="day-card bg-white rounded-xl p-4 border border-gray-200 shadow-sm cursor-pointer hover:border-green-400 hover:shadow-md transition-all" onclick="zoomTo(5)">
+                        <div class="flex items-center gap-3 mb-2">
+                            <span class="step-badge bg-purple-500">6</span>
+                            <h3 class="font-bold text-lg text-gray-800">27 Jul - 29 Jul: Salvador (Centro Histórico)</h3>
+                        </div>
+                        <p class="text-sm text-gray-600 mb-3">Regreso a la capital. Días para conocer el Pelourinho, Farol da Barra y la cultura baiana. Entregan el Auto Sedán en el aeropuerto en la madrugada del 29 para el vuelo a Foz.</p>
+                        <div class="bg-gray-50 p-2 rounded-lg text-sm mb-3 flex justify-between">
+                            <span class="text-gray-700"><i class="fa-solid fa-car"></i> Trayecto:</span> <strong>1.5 hrs (80 km)</strong>
+                        </div>
+                        <div class="bg-green-50 p-3 rounded-lg text-sm border border-green-100 mb-4">
+                            <p class="font-semibold text-green-800"><i class="fa-solid fa-bed"></i> Alojamiento (2 Noches): Aprox. $700.000 COP total</p>
+                            <p class="text-green-600 text-xs">Hotel en Rio Vermelho o Pelourinho. Desayuno incluido.</p>
+                        </div>
+
+                        <!-- Botones de Búsqueda -->
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 border-t pt-3">
+                            <a href="https://www.booking.com/searchresults.es.html?ss=Pelourinho,+Salvador&checkin=2026-07-27&checkout=2026-07-29&group_adults=4&no_rooms=2" target="_blank" class="flex items-center justify-center gap-2 bg-[#003B95] hover:bg-blue-900 text-white py-2 px-3 rounded-lg text-xs font-semibold transition">
+                                <i class="fa-solid fa-bed"></i> Booking
+                            </a>
+                            <a href="https://www.airbnb.es/s/Pelourinho--Salvador--Brasil/homes?checkin=2026-07-27&checkout=2026-07-29&adults=4" target="_blank" class="flex items-center justify-center gap-2 bg-[#FF5A5F] hover:bg-rose-600 text-white py-2 px-3 rounded-lg text-xs font-semibold transition">
+                                <i class="fa-brands fa-airbnb"></i> Airbnb
+                            </a>
+                            <a href="https://www.expedia.com/Hotel-Search?destination=Pelourinho,+Salvador&startDate=2026-07-27&endDate=2026-07-29&adults=4" target="_blank" class="flex items-center justify-center gap-2 bg-[#0000A0] hover:bg-blue-800 text-white py-2 px-3 rounded-lg text-xs font-semibold transition">
+                                <i class="fa-solid fa-building"></i> Expedia
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- -->
+                    <!-- ================= ETAPA 2 ================= -->
+                    <div class="part-header bg-white/95 py-3 mt-10 border-b-2 border-blue-500 flex items-center justify-between">
+                        <h2 class="text-xl font-bold text-gray-800"><span class="text-blue-600">Etapa 2:</span> Cataratas y Paraguay</h2>
+                        <span class="bg-blue-100 text-blue-800 text-xs font-bold px-2 py-1 rounded hidden sm:block">5 Adultos • Auto Sedán (PY)</span>
+                    </div>
+
+                    <!-- Dia 7 -->
+                    <div class="day-card bg-white rounded-xl p-4 border border-gray-200 shadow-sm cursor-pointer hover:border-blue-400 transition-all" onclick="zoomTo(6)">
+                        <div class="flex items-center gap-3 mb-2">
+                            <span class="step-badge bg-cyan-600">7</span>
+                            <h3 class="font-bold text-lg text-gray-800">29 Jul - 31 Jul: Foz do Iguaçu</h3>
+                        </div>
+                        <p class="text-sm text-gray-600 mb-3">Llegan a IGU. Se une el 5to pasajero. Uso de Uber/Taxis locales para visitar Cataratas Lado BR y AR (mucho más barato y rápido que alquilar carro en esta frontera).</p>
+                        <div class="bg-gray-50 p-2 rounded-lg text-sm mb-3 flex justify-between">
+                            <span class="text-gray-700"><i class="fa-solid fa-plane-arrival"></i> Movilidad:</span> <strong>Taxis locales y Ubers</strong>
+                        </div>
+                        <div class="bg-blue-50 p-3 rounded-lg text-sm border border-blue-100 mb-4">
+                            <p class="font-semibold text-blue-800"><i class="fa-solid fa-bed"></i> Alojamiento (2 Noches): Aprox. $800.000 COP total</p>
+                            <p class="text-blue-600 text-xs">Hotel céntrico en Foz para 5 personas. Desayuno incluido.</p>
+                        </div>
+
+                        <!-- Botones de Búsqueda -->
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 border-t pt-3">
+                            <a href="https://www.booking.com/searchresults.es.html?ss=Foz+do+Iguacu&checkin=2026-07-29&checkout=2026-07-31&group_adults=5&no_rooms=2" target="_blank" class="flex items-center justify-center gap-2 bg-[#003B95] hover:bg-blue-900 text-white py-2 px-3 rounded-lg text-xs font-semibold transition">
+                                <i class="fa-solid fa-bed"></i> Booking
+                            </a>
+                            <a href="https://www.airbnb.es/s/Foz-do-Iguacu--Brasil/homes?checkin=2026-07-29&checkout=2026-07-31&adults=5" target="_blank" class="flex items-center justify-center gap-2 bg-[#FF5A5F] hover:bg-rose-600 text-white py-2 px-3 rounded-lg text-xs font-semibold transition">
+                                <i class="fa-brands fa-airbnb"></i> Airbnb
+                            </a>
+                            <a href="https://www.expedia.com/Hotel-Search?destination=Foz+do+Iguacu,+Brasil&startDate=2026-07-29&endDate=2026-07-31&adults=5" target="_blank" class="flex items-center justify-center gap-2 bg-[#0000A0] hover:bg-blue-800 text-white py-2 px-3 rounded-lg text-xs font-semibold transition">
+                                <i class="fa-solid fa-building"></i> Expedia
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Dia 8 -->
+                    <div class="day-card bg-white rounded-xl p-4 border border-gray-200 shadow-sm cursor-pointer hover:border-blue-400 transition-all" onclick="zoomTo(7)">
+                        <div class="flex items-center gap-3 mb-2">
+                            <span class="step-badge bg-indigo-500">8</span>
+                            <h3 class="font-bold text-lg text-gray-800">31 Jul - 1 Ago: C. del Este & Saltos Monday</h3>
+                        </div>
+                        <p class="text-sm text-gray-600 mb-3">Cruzan la frontera en Transfer (para evitar burocracia de seguro de autos). En Ciudad del Este <strong>alquilan Auto Sedán (5 pax)</strong> y visitan los Saltos del Monday.</p>
+                        <div class="bg-gray-50 p-2 rounded-lg text-sm mb-3 flex justify-between">
+                            <span class="text-gray-700"><i class="fa-solid fa-car"></i> Trayecto:</span> <strong>Frontera + Recogida Sedán (CDE)</strong>
+                        </div>
+                        <div class="bg-blue-50 p-3 rounded-lg text-sm border border-blue-100 mb-4">
+                            <p class="font-semibold text-blue-800"><i class="fa-solid fa-bed"></i> Alojamiento (1 Noche): Aprox. $350.000 COP total</p>
+                            <p class="text-blue-600 text-xs">Hotel de paso cómodo en CDE. Desayuno incluido.</p>
+                        </div>
+
+                        <!-- Botones de Búsqueda -->
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 border-t pt-3">
+                            <a href="https://www.booking.com/searchresults.es.html?ss=Ciudad+del+Este,+Paraguay&checkin=2026-07-31&checkout=2026-08-01&group_adults=5&no_rooms=2" target="_blank" class="flex items-center justify-center gap-2 bg-[#003B95] hover:bg-blue-900 text-white py-2 px-3 rounded-lg text-xs font-semibold transition">
+                                <i class="fa-solid fa-bed"></i> Booking
+                            </a>
+                            <a href="https://www.airbnb.es/s/Ciudad-del-Este--Paraguay/homes?checkin=2026-07-31&checkout=2026-08-01&adults=5" target="_blank" class="flex items-center justify-center gap-2 bg-[#FF5A5F] hover:bg-rose-600 text-white py-2 px-3 rounded-lg text-xs font-semibold transition">
+                                <i class="fa-brands fa-airbnb"></i> Airbnb
+                            </a>
+                            <a href="https://www.expedia.com/Hotel-Search?destination=Ciudad+del+Este,+Paraguay&startDate=2026-07-31&endDate=2026-08-01&adults=5" target="_blank" class="flex items-center justify-center gap-2 bg-[#0000A0] hover:bg-blue-800 text-white py-2 px-3 rounded-lg text-xs font-semibold transition">
+                                <i class="fa-solid fa-building"></i> Expedia
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Dia 9 -->
+                    <div class="day-card bg-white rounded-xl p-4 border border-gray-200 shadow-sm cursor-pointer hover:border-blue-400 transition-all" onclick="zoomTo(8)">
+                        <div class="flex items-center gap-3 mb-2">
+                            <span class="step-badge bg-rose-600">9</span>
+                            <h3 class="font-bold text-lg text-gray-800">1 Ago - 3 Ago: Encarnación</h3>
+                        </div>
+                        <p class="text-sm text-gray-600 mb-3">Conducción al sur (Ruta 6). Base en la linda Costanera de Encarnación. Visita en auto propio a las Misiones Jesuíticas (Trinidad y Jesús de Tavarangue).</p>
+                        <div class="bg-gray-50 p-2 rounded-lg text-sm mb-3 flex justify-between">
+                            <span class="text-gray-700"><i class="fa-solid fa-car"></i> Trayecto:</span> <strong>4 hrs (280 km)</strong>
+                        </div>
+                        <div class="bg-blue-50 p-3 rounded-lg text-sm border border-blue-100 mb-4">
+                            <p class="font-semibold text-blue-800"><i class="fa-solid fa-bed"></i> Alojamiento (2 Noches): Aprox. $700.000 COP total</p>
+                            <p class="text-blue-600 text-xs">Alojamiento cercano a la Costanera. Desayuno incluido.</p>
+                        </div>
+
+                        <!-- Botones de Búsqueda -->
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 border-t pt-3">
+                            <a href="https://www.booking.com/searchresults.es.html?ss=Encarnacion,+Paraguay&checkin=2026-08-01&checkout=2026-08-03&group_adults=5&no_rooms=2" target="_blank" class="flex items-center justify-center gap-2 bg-[#003B95] hover:bg-blue-900 text-white py-2 px-3 rounded-lg text-xs font-semibold transition">
+                                <i class="fa-solid fa-bed"></i> Booking
+                            </a>
+                            <a href="https://www.airbnb.es/s/Encarnacion--Paraguay/homes?checkin=2026-08-01&checkout=2026-08-03&adults=5" target="_blank" class="flex items-center justify-center gap-2 bg-[#FF5A5F] hover:bg-rose-600 text-white py-2 px-3 rounded-lg text-xs font-semibold transition">
+                                <i class="fa-brands fa-airbnb"></i> Airbnb
+                            </a>
+                            <a href="https://www.expedia.com/Hotel-Search?destination=Encarnacion,+Paraguay&startDate=2026-08-01&endDate=2026-08-03&adults=5" target="_blank" class="flex items-center justify-center gap-2 bg-[#0000A0] hover:bg-blue-800 text-white py-2 px-3 rounded-lg text-xs font-semibold transition">
+                                <i class="fa-solid fa-building"></i> Expedia
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Dia 10 -->
+                    <div class="day-card bg-white rounded-xl p-4 border border-gray-200 shadow-sm cursor-pointer hover:border-blue-400 transition-all" onclick="zoomTo(9)">
+                        <div class="flex items-center gap-3 mb-2">
+                            <span class="step-badge bg-fuchsia-600">10</span>
+                            <h3 class="font-bold text-lg text-gray-800">3 Ago - 9 Ago: Asunción y Retorno</h3>
+                        </div>
+                        <p class="text-sm text-gray-600 mb-3">Conducción final a la capital (Ruta 1). Días tranquilos para explorar el casco histórico, hacer compras y comer increíble. Devuelven el Sedán en el aeropuerto el día del vuelo.</p>
+                        <div class="bg-gray-50 p-2 rounded-lg text-sm mb-3 flex justify-between">
+                            <span class="text-gray-700"><i class="fa-solid fa-car"></i> Trayecto:</span> <strong>5 hrs (360 km)</strong>
+                        </div>
+                        <div class="bg-blue-50 p-3 rounded-lg text-sm border border-blue-100 mb-4">
+                            <p class="font-semibold text-blue-800"><i class="fa-solid fa-bed"></i> Alojamiento (6 Noches): Aprox. $2.000.000 COP total</p>
+                            <p class="text-blue-600 text-xs">Apartamento amplio o Pousada en Asunción. Desayuno incl.</p>
+                        </div>
+
+                        <!-- Botones de Búsqueda -->
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 border-t pt-3">
+                            <a href="https://www.booking.com/searchresults.es.html?ss=Asuncion,+Paraguay&checkin=2026-08-03&checkout=2026-08-09&group_adults=5&no_rooms=2" target="_blank" class="flex items-center justify-center gap-2 bg-[#003B95] hover:bg-blue-900 text-white py-2 px-3 rounded-lg text-xs font-semibold transition">
+                                <i class="fa-solid fa-bed"></i> Booking
+                            </a>
+                            <a href="https://www.airbnb.es/s/Asuncion--Paraguay/homes?checkin=2026-08-03&checkout=2026-08-09&adults=5" target="_blank" class="flex items-center justify-center gap-2 bg-[#FF5A5F] hover:bg-rose-600 text-white py-2 px-3 rounded-lg text-xs font-semibold transition">
+                                <i class="fa-brands fa-airbnb"></i> Airbnb
+                            </a>
+                            <a href="https://www.expedia.com/Hotel-Search?destination=Asuncion,+Paraguay&startDate=2026-08-03&endDate=2026-08-09&adults=5" target="_blank" class="flex items-center justify-center gap-2 bg-[#0000A0] hover:bg-blue-800 text-white py-2 px-3 rounded-lg text-xs font-semibold transition">
+                                <i class="fa-solid fa-building"></i> Expedia
+                            </a>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- -->
+        <!-- ================= VISTA 2: PRESUPUESTO ================= -->
+        <div id="view-budget" class="hidden w-full max-w-5xl mx-auto p-4 md:p-8 pb-20">
+            <div class="bg-white rounded-2xl shadow-xl overflow-hidden">
+                
+                <div class="bg-slate-900 p-6 md:p-8 text-white">
+                    <h1 class="text-3xl font-bold mb-2"><i class="fa-solid fa-wallet text-green-400 mr-2"></i> Presupuesto Optimizado</h1>
+                    <p class="text-slate-300">Valores en <strong class="text-white">Pesos Colombianos (COP)</strong>. Estrategia: Autos Sedán en Brasil y Paraguay.</p>
+                </div>
+
+                <div class="p-6 md:p-8">
+                    <!-- Tabla -->
+                    <div class="overflow-x-auto rounded-lg border border-gray-200 shadow-sm">
+                        <table class="w-full text-left border-collapse min-w-[700px]">
+                            <thead>
+                                <tr class="bg-gray-100 text-gray-700 text-sm uppercase tracking-wider">
+                                    <th class="p-4 border-b font-semibold">Concepto (Para todo el grupo)</th>
+                                    <th class="p-4 border-b font-semibold bg-green-50/50">Bahía (4 Pax)</th>
+                                    <th class="p-4 border-b font-semibold bg-blue-50/50">Sur/PY (5 Pax)</th>
+                                </tr>
+                            </thead>
+                            <tbody class="text-sm">
+                                <tr class="hover:bg-gray-50 border-b">
+                                    <td class="p-4"><i class="fa-solid fa-bed text-gray-400 w-5"></i> <strong>Alojamiento (Desayuno Incl.)</strong><br><span class="text-xs text-gray-500">Según investigación detallada fechas Jul/Ago</span></td>
+                                    <td class="p-4 bg-green-50/20">$ 4.350.000<br><span class="text-xs text-gray-500">(12 noches)</span></td>
+                                    <td class="p-4 bg-blue-50/20">$ 3.850.000<br><span class="text-xs text-gray-500">(11 noches)</span></td>
+                                </tr>
+                                <tr class="hover:bg-gray-50 border-b">
+                                    <td class="p-4"><i class="fa-solid fa-car text-gray-400 w-5"></i> <strong>Alquiler Auto Sedán</strong><br><span class="text-xs text-gray-500">PY incluye cargo "One-Way" por devolver en Asunción</span></td>
+                                    <td class="p-4 bg-green-50/20">$ 1.800.000<br><span class="text-xs text-gray-500">(12 días)</span></td>
+                                    <td class="p-4 bg-blue-50/20">$ 2.200.000<br><span class="text-xs text-gray-500">(10 días CDE a ASU)</span></td>
+                                </tr>
+                                <tr class="hover:bg-gray-50 border-b">
+                                    <td class="p-4"><i class="fa-solid fa-gas-pump text-gray-400 w-5"></i> <strong>Movilidad Local / Gasolina</strong><br><span class="text-xs text-gray-500">Gasolina+Peajes / Ubers Foz / Taxi Frontera</span></td>
+                                    <td class="p-4 bg-green-50/20">$ 550.000</td>
+                                    <td class="p-4 bg-blue-50/20">$ 850.000</td>
+                                </tr>
+                                <tr class="hover:bg-gray-50 border-b">
+                                    <td class="p-4"><i class="fa-solid fa-utensils text-gray-400 w-5"></i> <strong>Comidas (Almuerzo/Cena)</strong><br><span class="text-xs text-gray-500">Desayunos ya están cubiertos por los hoteles</span></td>
+                                    <td class="p-4 bg-green-50/20">$ 2.600.000</td>
+                                    <td class="p-4 bg-blue-50/20">$ 3.100.000</td>
+                                </tr>
+                                <tr class="hover:bg-gray-50 border-b">
+                                    <td class="p-4"><i class="fa-solid fa-ticket text-gray-400 w-5"></i> <strong>Tours, Lanchas y Entradas</strong><br><span class="text-xs text-gray-500">Lanchas Islas, Cataratas, Ruinas, Parques</span></td>
+                                    <td class="p-4 bg-green-50/20">$ 1.400.000</td>
+                                    <td class="p-4 bg-blue-50/20">$ 1.000.000</td>
+                                </tr>
+                            </tbody>
+                            <tfoot>
+                                <tr class="bg-slate-100 font-bold text-gray-800">
+                                    <td class="p-5 text-right uppercase tracking-wide">Totales Grupales:</td>
+                                    <td class="p-5 text-green-700">$ 10.700.000</td>
+                                    <td class="p-5 text-blue-700">$ 11.000.000</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+
+                    <div class="mt-8 bg-slate-800 rounded-xl p-6 shadow-lg text-white">
+                        <h3 class="text-center text-slate-300 uppercase tracking-widest text-sm mb-4 font-semibold">Costo Aproximado por Persona</h3>
+                        <div class="flex flex-col md:flex-row gap-6 justify-center">
+                            <div class="flex-1 text-center border-b md:border-b-0 md:border-r border-slate-600 pb-4 md:pb-0">
+                                <p class="text-green-400 font-bold text-sm mb-1">Etapa 1 (Entre 4 pax)</p>
+                                <p class="text-3xl font-bold">$2.675.000 <span class="text-sm font-normal text-slate-400">COP</span></p>
+                            </div>
+                            <div class="flex-1 text-center">
+                                <p class="text-blue-400 font-bold text-sm mb-1">Etapa 2 (Entre 5 pax)</p>
+                                <p class="text-3xl font-bold">$2.200.000 <span class="text-sm font-normal text-slate-400">COP</span></p>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- -->
+    <!-- ================= JAVASCRIPT ================= -->
+    <script>
+        // Coordenadas de los puntos clave
+        const locations = [
+            { name: "Salvador (Noche 1)", coords: [-12.9111, -38.3311], color: "#6b7280", type: "bahia", icon: "fa-car" },
+            { name: "Morro de SP (Lancha)", coords: [-13.3703, -39.0731], color: "#14b8a6", type: "bahia", icon: "fa-ship" },
+            { name: "Península de Maraú", coords: [-13.9458, -39.1039], color: "#f59e0b", type: "bahia", icon: "fa-ship" },
+            { name: "Itacaré", coords: [-14.2775, -38.9967], color: "#16a34a", type: "bahia", icon: "fa-car" },
+            { name: "Praia do Forte", coords: [-12.5769, -38.0064], color: "#3b82f6", type: "bahia", icon: "fa-car" },
+            { name: "Centro de Salvador", coords: [-12.9714, -38.5114], color: "#a855f7", type: "bahia", icon: "fa-car" },
+            { name: "Foz do Iguaçu (Taxi)", coords: [-25.5422, -54.5826], color: "#0891b2", type: "sur", icon: "fa-taxi" },
+            { name: "Ciudad del Este (Sedán)", coords: [-25.5111, -54.6111], color: "#6366f1", type: "sur", icon: "fa-car" },
+            { name: "Encarnación (Sedán)", coords: [-27.3306, -55.8667], color: "#e11d48", type: "sur", icon: "fa-car" },
+            { name: "Asunción (Sedán Drop-off)", coords: [-25.2637, -57.5759], color: "#c026d3", type: "sur", icon: "fa-car" }
+        ];
+
+        let map;
+        let markers = [];
+        let polylineBahia, polylineSur;
+        let mapInitialized = false;
+
+        function initMap() {
+            map = L.map('map', { zoomControl: false }).setView([-13.5, -38.5], 7);
+            L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+            L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+                attribution: '&copy; OpenStreetMap'
+            }).addTo(map);
+
+            const bahiaCoords = [];
+            const surCoords = [];
+
+            locations.forEach((loc, index) => {
+                const customIcon = L.divIcon({
+                    className: 'custom-icon',
+                    html: `<div style="background-color: ${loc.color}; width: 28px; height: 28px; border-radius: 50%; border: 2px solid white; display: flex; align-items: center; justify-content: center; color: white; box-shadow: 0 2px 5px rgba(0,0,0,0.3); font-size: 12px;">
+                                <i class="fa-solid ${loc.icon}"></i>
+                           </div>`,
+                    iconSize: [28, 28],
+                    iconAnchor: [14, 14]
+                });
+
+                const marker = L.marker(loc.coords, {icon: customIcon})
+                    .addTo(map)
+                    .bindPopup(`<b>Día ${index + 1}</b><br>${loc.name}`);
+                
+                markers.push(marker);
+
+                if (loc.type === "bahia") bahiaCoords.push(loc.coords);
+                if (loc.type === "sur") surCoords.push(loc.coords);
+            });
+
+            polylineBahia = L.polyline(bahiaCoords, {color: '#10b981', weight: 4, dashArray: '5, 5'}).addTo(map);
+            polylineSur = L.polyline(surCoords, {color: '#3b82f6', weight: 4, dashArray: '5, 5'}).addTo(map);
+            
+            mapInitialized = true;
+        }
+
+        function viewRegion(region) {
+            if (!map || !mapInitialized) return;
+            const container = document.getElementById('map');
+            if (container.clientHeight === 0) return;
+
+            const bounds = region === 'bahia' ? polylineBahia.getBounds() : polylineSur.getBounds();
+            map.flyToBounds(bounds, { padding: [30, 30], duration: 1.5 });
+        }
+
+        function zoomTo(index) {
+            if (!map || !mapInitialized) return;
+            const loc = locations[index];
+            map.flyTo(loc.coords, 10, { duration: 1.5 });
+            markers[index].openPopup();
+            
+            const scrollContainer = document.getElementById('main-scroll');
+            scrollContainer.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function switchTab(tab) {
+            const btnMap = document.getElementById('btn-map');
+            const btnBudget = document.getElementById('btn-budget');
+            const viewMap = document.getElementById('view-map');
+            const viewBudget = document.getElementById('view-budget');
+
+            if (tab === 'map') {
+                btnMap.className = "px-3 py-2 sm:px-4 rounded-md text-sm font-medium bg-blue-600 text-white transition-all shadow-sm";
+                btnBudget.className = "px-3 py-2 sm:px-4 rounded-md text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-700 transition-all";
+                viewMap.classList.remove('hidden');
+                viewMap.classList.add('block');
+                viewBudget.classList.add('hidden');
+                viewBudget.classList.remove('block');
+                
+                setTimeout(() => {
+                    if (map && mapInitialized) {
+                        map.invalidateSize();
+                        viewRegion('bahia');
+                    }
+                }, 100);
+
+            } else {
+                btnBudget.className = "px-3 py-2 sm:px-4 rounded-md text-sm font-medium bg-blue-600 text-white transition-all shadow-sm";
+                btnMap.className = "px-3 py-2 sm:px-4 rounded-md text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-700 transition-all";
+                viewBudget.classList.remove('hidden');
+                viewBudget.classList.add('block');
+                viewMap.classList.add('hidden');
+                viewMap.classList.remove('block');
+            }
+        }
+
+        window.addEventListener('load', () => {
+            initMap();
+            setTimeout(() => { 
+                if(map) {
+                    map.invalidateSize(); 
+                    viewRegion('bahia');
+                }
+            }, 300);
+        });
+    </script>
+</body>
+</html>
